@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Movie details, ratings, and AI-powered recommendation explanations.">
+    <title>Movie Detail — CineAI</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="home.html" class="navbar-logo">
+                <span class="logo-icon">🎬</span>
+                <span>CineAI</span>
+            </a>
+            <div class="navbar-search">
+                <span class="search-icon">🔍</span>
+                <input type="text" placeholder="Search movies..."
+                    onkeyup="if(event.key==='Enter') window.location.href='home.html'">
+            </div>
+            <div class="navbar-actions">
+                <nav class="navbar-nav">
+                    <a href="home.html" class="nav-link">Home</a>
+                    <a href="taste-profile.html" class="nav-link">My Taste</a>
+                    <a href="admin.html" class="nav-link">Admin</a>
+                </nav>
+                <div class="user-avatar" id="userAvatar" onclick="if(confirm('Logout?')) Auth.logout()">N</div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Movie Detail Hero -->
+    <section class="movie-detail">
+        <div class="movie-detail-hero">
+            <div class="hero-backdrop">
+                <img id="movieBackdrop" src="" alt="Movie Backdrop">
+                <div class="hero-overlay"></div>
+            </div>
+            <div class="container">
+                <div class="movie-detail-content">
+                    <div class="movie-detail-poster animate-fadeIn">
+                        <img id="moviePoster" src="" alt="Movie Poster">
+                    </div>
+                    <div class="movie-detail-info animate-fadeInUp">
+                        <h1 id="movieTitle">Loading...</h1>
+                        <div class="movie-meta-row" id="movieMeta">
+                            <!-- Filled by JS -->
+                        </div>
+                        <p class="movie-detail-description" id="movieDesc"></p>
+                        <div class="movie-detail-actions">
+                            <button class="btn btn-primary btn-lg" id="watchBtn" onclick="handleWatch()">
+                                ▶ Watch Now
+                            </button>
+                            <button class="btn btn-secondary btn-lg" id="watchlistBtn" onclick="handleWatchlist()">
+                                📋 Add to Watchlist
+                            </button>
+                            <button class="btn btn-secondary btn-lg" id="explainBtn" onclick="showExplanation()">
+                                🤖 Why Recommended?
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- AI Explanation Section -->
+    <div class="container">
+        <div id="explanationSection" class="hidden">
+            <div class="explanation-card">
+                <h3>🤖 AI Recommendation Insight</h3>
+                <p id="explanationText">Loading explanation...</p>
+            </div>
+        </div>
+
+        <!-- Rate this movie -->
+        <section class="section" id="ratingSection">
+            <div class="section-header">
+                <h2 class="section-title">⭐ Rate This Movie</h2>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <div id="starRating" style="display:flex; gap:4px; font-size:2rem; cursor:pointer;">
+                    <span onclick="rateMovie(1)" onmouseover="highlightStars(1)">☆</span>
+                    <span onclick="rateMovie(2)" onmouseover="highlightStars(2)">☆</span>
+                    <span onclick="rateMovie(3)" onmouseover="highlightStars(3)">☆</span>
+                    <span onclick="rateMovie(4)" onmouseover="highlightStars(4)">☆</span>
+                    <span onclick="rateMovie(5)" onmouseover="highlightStars(5)">☆</span>
+                </div>
+                <span id="ratingText" style="color:var(--text-secondary); font-size:0.9rem; margin-left:12px;"></span>
+            </div>
+        </section>
+
+        <!-- Similar Movies -->
+        <section class="section" id="similarSection">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">🎯 Similar Movies</h2>
+                    <p class="section-subtitle">Movies from the same cluster and genre</p>
+                </div>
+            </div>
+            <div class="movie-carousel" id="similarCarousel">
+                <!-- Filled by JS -->
+            </div>
+        </section>
+    </div>
+
+    <!-- Footer -->
+    <footer
+        style="text-align:center; padding: 3rem 1rem; color: var(--text-muted); font-size: 0.8rem; border-top: 1px solid var(--border-color); margin-top: 2rem;">
+        <p>🎬 CineAI — AI-Powered Movie Recommendations</p>
+    </footer>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="js/config.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        if (!Auth.requireAuth()) { /* redirects */ }
+        const user = Auth.getUser() || DEMO_USER;
+
+        // Get movie ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const movieId = parseInt(urlParams.get('id')) || 1;
+
+        let currentMovie = null;
+        let watchStartTime = Date.now();
+
+        // ---- Init ----
+        document.addEventListener('DOMContentLoaded', () => {
+            const avatar = document.getElementById('userAvatar');
+            avatar.textContent = (user.name || 'U').charAt(0).toUpperCase();
+
+            loadMovie();
+        });
+
+        // ---- Load Movie Data ----
+        function loadMovie() {
+            const allMovies = getMovies();
+            currentMovie = allMovies.find(m => m.id === movieId) || allMovies[0];
+
+            if (!currentMovie) {
+                document.getElementById('movieTitle').textContent = 'Movie Not Found';
+                return;
+            }
+
+            const posterUrl = currentMovie.poster || CONFIG.FALLBACK_POSTER;
+            const year = currentMovie.year || '';
+            const genre = currentMovie.genre || (currentMovie.genres ? currentMovie.genres.split('|')[0] : '');
+            const genres = currentMovie.genres || genre;
+
+            document.title = `${currentMovie.title} — CineAI`;
+            document.getElementById('movieBackdrop').src = currentMovie.backdrop || posterUrl;
+            document.getElementById('moviePoster').src = posterUrl;
+            document.getElementById('moviePoster').onerror = function () { this.src = CONFIG.FALLBACK_POSTER; };
+            document.getElementById('movieTitle').textContent = currentMovie.title;
+            document.getElementById('movieDesc').textContent = currentMovie.description || `Genres: ${genres}`;
+
+            const metaItems = [];
+            if (currentMovie.rating) metaItems.push(`<span class="meta-badge">⭐ ${currentMovie.rating}/10</span>`);
+            if (year) metaItems.push(`<span class="meta-badge">📅 ${year}</span>`);
+            if (genres) metaItems.push(`<span class="meta-badge">🎬 ${genres}</span>`);
+            if (currentMovie.runtime) metaItems.push(`<span class="meta-badge">⏱️ ${currentMovie.runtime}</span>`);
+            document.getElementById('movieMeta').innerHTML = metaItems.join('');
+
+            // Check if already in watchlist
+            if (user.watchlist && user.watchlist.includes(movieId)) {
+                document.getElementById('watchlistBtn').innerHTML = '✅ In Watchlist';
+            }
+
+            // Check if already rated
+            if (user.ratings && user.ratings[movieId]) {
+                highlightStars(user.ratings[movieId], true);
+                document.getElementById('ratingText').textContent = `You rated this ${user.ratings[movieId]}/5`;
+            }
+
+            loadSimilarMovies();
+            API.sendInteraction(user.id, movieId, CONFIG.EVENTS.CLICK);
+        }
+
+        // ---- Similar Movies ----
+        function loadSimilarMovies() {
+            const allMovies = getMovies();
+            const similar = allMovies.filter(m =>
+                m.id !== currentMovie.id && (
+                    m.cluster === currentMovie.cluster ||
+                    m.genre === currentMovie.genre
+                )
+            ).slice(0, 8);
+
+            document.getElementById('similarCarousel').innerHTML = similar.map(movie => {
+                const posterUrl = movie.poster || CONFIG.FALLBACK_POSTER;
+                const year = movie.year || '';
+                return `
+                    <div class="movie-card" onclick="viewMovie(${movie.id})" data-movie-id="${movie.id}">
+                        <div class="movie-card-poster">
+                            <img src="${posterUrl}" alt="${movie.title}" loading="lazy"
+                                 onerror="this.src='${CONFIG.FALLBACK_POSTER}'">
+                            <div class="movie-card-overlay">
+                                <div class="movie-card-play">▶</div>
+                            </div>
+                        </div>
+                        <div class="movie-card-info">
+                            <div class="movie-card-title">${movie.title}</div>
+                            <div class="movie-card-meta">
+                                ${movie.rating ? `<span class="movie-card-rating">⭐ ${movie.rating}</span>` : ''}
+                                ${year ? `<span>${year}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ---- Watch ----
+        function handleWatch() {
+            watchStartTime = Date.now();
+            showToast('🎬 Now playing: ' + currentMovie.title, 'success');
+            API.sendInteraction(user.id, movieId, CONFIG.EVENTS.WATCH, 0);
+        }
+
+        // ---- Watchlist ----
+        function handleWatchlist() {
+            const btn = document.getElementById('watchlistBtn');
+            btn.innerHTML = '✅ In Watchlist';
+            showToast('📋 Added to your watchlist!', 'success');
+            API.sendInteraction(user.id, movieId, CONFIG.EVENTS.WATCHLIST);
+        }
+
+        // ---- AI Explanation ----
+        async function showExplanation() {
+            const section = document.getElementById('explanationSection');
+            const text = document.getElementById('explanationText');
+
+            section.classList.remove('hidden');
+            text.textContent = 'Generating AI explanation...';
+
+            const btn = document.getElementById('explainBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Loading...';
+
+            const result = await API.getExplanation(user.id, movieId);
+
+            text.textContent = result.explanation || 'Unable to generate explanation at this time.';
+            btn.textContent = '🤖 Why Recommended?';
+            btn.disabled = false;
+
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        // ---- Star Rating ----
+        function highlightStars(count, permanent = false) {
+            const stars = document.getElementById('starRating').children;
+            for (let i = 0; i < stars.length; i++) {
+                stars[i].textContent = i < count ? '★' : '☆';
+                stars[i].style.color = i < count ? '#fdcb6e' : 'var(--text-muted)';
+            }
+        }
+
+        function rateMovie(rating) {
+            highlightStars(rating, true);
+            document.getElementById('ratingText').textContent = `You rated this ${rating}/5`;
+            showToast(`⭐ Rated ${rating}/5`, 'success');
+            API.sendInteraction(user.id, movieId, CONFIG.EVENTS.RATE, rating);
+        }
+
+        // ---- Navigation ----
+        function viewMovie(id) {
+            API.sendInteraction(user.id, id, CONFIG.EVENTS.CLICK);
+            window.location.href = `movie.html?id=${id}`;
+        }
+
+        // ---- Track watch time on page leave ----
+        window.addEventListener('beforeunload', () => {
+            const watchTime = Math.floor((Date.now() - watchStartTime) / 1000);
+            if (watchTime > 5) {
+                API.sendInteraction(user.id, movieId, CONFIG.EVENTS.WATCH, watchTime);
+            }
+        });
+
+        // ---- Toast ----
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `${type === 'success' ? '✅' : 'ℹ️'} ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+    </script>
+</body>
+
+</html>

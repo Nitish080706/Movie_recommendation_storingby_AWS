@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Explore your movie taste profile — genre preferences, viewing clusters, and AI-generated taste summary.">
+    <title>My Taste Profile — CineAI</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="home.html" class="navbar-logo">
+                <span class="logo-icon">🎬</span>
+                <span>CineAI</span>
+            </a>
+            <div class="navbar-search">
+                <span class="search-icon">🔍</span>
+                <input type="text" placeholder="Search movies..."
+                    onkeyup="if(event.key==='Enter') window.location.href='home.html'">
+            </div>
+            <div class="navbar-actions">
+                <nav class="navbar-nav">
+                    <a href="home.html" class="nav-link">Home</a>
+                    <a href="taste-profile.html" class="nav-link active">My Taste</a>
+                    <a href="admin.html" class="nav-link">Admin</a>
+                </nav>
+                <div class="user-avatar" id="userAvatar" onclick="if(confirm('Logout?')) Auth.logout()">N</div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Profile Header -->
+    <div class="profile-page">
+        <div class="container">
+            <div class="profile-header animate-fadeIn">
+                <div class="profile-avatar-large" id="profileAvatar">N</div>
+                <h1 id="profileName">Loading...</h1>
+                <p class="text-muted" id="profileEmail"></p>
+
+                <div class="profile-stats">
+                    <div class="profile-stat animate-fadeInUp stagger-1">
+                        <div class="stat-value" id="statWatched">0</div>
+                        <div class="stat-label">Movies Watched</div>
+                    </div>
+                    <div class="profile-stat animate-fadeInUp stagger-2">
+                        <div class="stat-value" id="statHours">0</div>
+                        <div class="stat-label">Hours Watched</div>
+                    </div>
+                    <div class="profile-stat animate-fadeInUp stagger-3">
+                        <div class="stat-value" id="statTopGenre">—</div>
+                        <div class="stat-label">Top Genre</div>
+                    </div>
+                    <div class="profile-stat animate-fadeInUp stagger-4">
+                        <div class="stat-value" id="statRatings">0</div>
+                        <div class="stat-label">Ratings Given</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Taste Profile & Summary -->
+            <div class="taste-section">
+                <div class="glass-card taste-chart-container animate-fadeInUp stagger-2">
+                    <h3>🎯 Genre Preferences</h3>
+                    <div id="tasteChart">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+
+                <div class="glass-card taste-summary animate-fadeInUp stagger-3">
+                    <h3>🤖 AI Taste Summary</h3>
+                    <p id="tasteSummaryText" style="margin-bottom: 1.5rem;"></p>
+                    <div
+                        style="padding:1rem; background:rgba(108,92,231,0.08); border-radius:12px; border:1px solid rgba(108,92,231,0.15);">
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.5rem;">Powered by</p>
+                        <p style="font-weight:600; font-size:0.9rem;">✨ Gemini AI + Spark Embeddings</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cluster Affinity -->
+            <section class="section">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">🧩 Your Movie Clusters</h2>
+                        <p class="section-subtitle">Movie groups that match your taste based on KMeans clustering</p>
+                    </div>
+                </div>
+                <div class="cluster-grid" id="clusterGrid">
+                    <!-- Filled by JS -->
+                </div>
+            </section>
+
+            <!-- Recently Watched -->
+            <section class="section">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">🕐 Recently Watched</h2>
+                        <p class="section-subtitle">Your viewing history</p>
+                    </div>
+                </div>
+                <div class="movie-carousel" id="recentCarousel">
+                    <!-- Filled by JS -->
+                </div>
+            </section>
+
+            <!-- Watchlist -->
+            <section class="section">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">📋 Your Watchlist</h2>
+                        <p class="section-subtitle">Movies saved to watch later</p>
+                    </div>
+                </div>
+                <div class="movie-carousel" id="watchlistCarousel">
+                    <!-- Filled by JS -->
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer
+        style="text-align:center; padding: 3rem 1rem; color: var(--text-muted); font-size: 0.8rem; border-top: 1px solid var(--border-color); margin-top: 2rem;">
+        <p>🎬 CineAI — AI-Powered Movie Recommendations</p>
+    </footer>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="js/config.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        if (!Auth.requireAuth()) { /* redirects */ }
+        const user = Auth.getUser() || DEMO_USER;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadProfile();
+        });
+
+        async function loadProfile() {
+            // Set user info
+            const name = user.name || 'User';
+            document.getElementById('profileAvatar').textContent = name.charAt(0).toUpperCase();
+            document.getElementById('userAvatar').textContent = name.charAt(0).toUpperCase();
+            document.getElementById('profileName').textContent = name;
+            document.getElementById('profileEmail').textContent = user.email || '';
+
+            // Stats
+            document.getElementById('statWatched').textContent = user.watched ? user.watched.length : 0;
+            document.getElementById('statHours').textContent = user.watched ? Math.round(user.watched.length * 2.2) : 0;
+            document.getElementById('statTopGenre').textContent = user.topGenres ? user.topGenres[0] : '—';
+            document.getElementById('statRatings').textContent = user.ratings ? Object.keys(user.ratings).length : 0;
+
+            // Taste Profile Bars
+            renderTasteChart();
+
+            // AI Summary
+            document.getElementById('tasteSummaryText').textContent = user.tasteSummary || 'Watch more movies to generate your AI taste summary!';
+
+            // Clusters
+            renderClusters();
+
+            // Recently Watched
+            renderRecentlyWatched();
+
+            // Watchlist
+            renderWatchlist();
+        }
+
+        function renderTasteChart() {
+            const container = document.getElementById('tasteChart');
+            const profile = user.tasteProfile || {};
+            const colors = ['#e94560', '#6c5ce7', '#00b894', '#fdcb6e', '#74b9ff', '#e17055', '#a29bfe', '#55efc4'];
+
+            container.innerHTML = Object.entries(profile)
+                .sort((a, b) => b[1] - a[1])
+                .map(([genre, value], i) => `
+                    <div class="taste-bar">
+                        <span class="taste-bar-label">${genre}</span>
+                        <div class="taste-bar-track">
+                            <div class="taste-bar-fill" style="width: 0%; background: ${colors[i % colors.length]};" data-target="${value}"></div>
+                        </div>
+                        <span class="taste-bar-value">${value}%</span>
+                    </div>
+                `).join('');
+
+            // Animate bars
+            setTimeout(() => {
+                document.querySelectorAll('.taste-bar-fill').forEach(bar => {
+                    bar.style.width = bar.dataset.target + '%';
+                });
+            }, 300);
+        }
+
+        function renderClusters() {
+            const container = document.getElementById('clusterGrid');
+            const clusters = getClusters();
+            const movies = getMovies();
+
+            // Show a reasonable subset of clusters (top 10 by size)
+            const topClusters = [...clusters].sort((a, b) => (b.size || 0) - (a.size || 0)).slice(0, 12);
+
+            container.innerHTML = topClusters.map(cluster => {
+                const clusterMovies = movies.filter(m => m.cluster === cluster.id);
+                const sampleTitles = clusterMovies.slice(0, 4);
+
+                return `
+                    <div class="glass-card cluster-card" style="border-left: 4px solid ${cluster.color};">
+                        <h4>${cluster.label}
+                            <span style="font-size:0.7rem; color:var(--text-muted); margin-left:8px;">${cluster.size || clusterMovies.length} movies</span>
+                        </h4>
+                        <p>${cluster.description}</p>
+                        <div class="cluster-movies">
+                            ${sampleTitles.map(m => `<span class="cluster-movie-chip">${m.title}</span>`).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderRecentlyWatched() {
+            const container = document.getElementById('recentCarousel');
+            const movies = getMovies();
+            // Show random selection as "recently watched" in demo
+            const watched = movies.slice(0, 8);
+
+            container.innerHTML = watched.map(movie => {
+                const posterUrl = movie.poster || CONFIG.FALLBACK_POSTER;
+                return `
+                    <div class="movie-card" onclick="window.location.href='movie.html?id=${movie.id}'">
+                        <div class="movie-card-poster">
+                            <img src="${posterUrl}" alt="${movie.title}" loading="lazy"
+                                 onerror="this.src='${CONFIG.FALLBACK_POSTER}'">
+                            <div class="movie-card-overlay"><div class="movie-card-play">▶</div></div>
+                        </div>
+                        <div class="movie-card-info">
+                            <div class="movie-card-title">${movie.title}</div>
+                            <div class="movie-card-meta">
+                                ${movie.year ? `<span>${movie.year}</span>` : ''}
+                                ${movie.genre ? `<span>${movie.genre}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderWatchlist() {
+            const container = document.getElementById('watchlistCarousel');
+            const watchlist = (user.watchlist || []).map(id => DEMO_MOVIES.find(m => m.id === id)).filter(Boolean);
+
+            if (watchlist.length === 0) {
+                container.innerHTML = '<p class="text-muted">Your watchlist is empty. Add movies from the detail page!</p>';
+                return;
+            }
+
+            container.innerHTML = watchlist.map(movie => `
+                <div class="movie-card" onclick="window.location.href='movie.html?id=${movie.id}'">
+                    <div class="movie-card-poster">
+                        <img src="${movie.poster}" alt="${movie.title}" loading="lazy">
+                        <div class="movie-card-overlay"><div class="movie-card-play">▶</div></div>
+                    </div>
+                    <div class="movie-card-info">
+                        <div class="movie-card-title">${movie.title}</div>
+                        <div class="movie-card-meta">
+                            <span class="movie-card-rating">⭐ ${movie.rating}</span>
+                            <span>${movie.year}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+
+</html>

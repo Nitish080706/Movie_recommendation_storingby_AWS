@@ -1,0 +1,54 @@
+# ============================================
+#  CineAI — .gitignore
+# ============================================
+
+# Python virtual environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+*.egg
+dist/
+build/
+
+# Environment variables (contains API keys!)
+.env
+
+# ML Dataset (large, downloadable from GroupLens)
+ml-latest-small/
+ml-latest/
+
+# ML Output files (generated, can be reproduced)
+output/
+
+# IDE / Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Spark logs / temp
+metastore_db/
+spark-warehouse/
+derby.log
+
+# AWS credentials (should never be committed)
+.aws/
+
+# Node modules (if any)
+node_modules/
+
+# OS files
+Desktop.ini
+ehthumbs.db

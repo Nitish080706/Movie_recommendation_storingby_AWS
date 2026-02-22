@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Discover personalized movie recommendations powered by AI. Explore curated collections, trending films, and your unique taste profile.">
+    <title>Home — CineAI</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar" id="navbar">
+        <div class="navbar-inner">
+            <a href="home.html" class="navbar-logo">
+                <span class="logo-icon">🎬</span>
+                <span>CineAI</span>
+            </a>
+
+            <div class="navbar-search">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" placeholder="Search movies, genres, actors..."
+                    onkeyup="handleSearch(event)">
+            </div>
+
+            <div class="navbar-actions">
+                <nav class="navbar-nav">
+                    <a href="home.html" class="nav-link active">Home</a>
+                    <a href="taste-profile.html" class="nav-link">My Taste</a>
+                    <a href="admin.html" class="nav-link">Admin</a>
+                </nav>
+                <div class="user-avatar" id="userAvatar" onclick="toggleUserMenu()" title="Profile">N</div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero" id="hero">
+        <div class="hero-backdrop">
+            <img id="heroBackdrop" src="https://image.tmdb.org/t/p/original/8ZTVqvKDQ8emSGUEMjsS4yHAwrp.jpg"
+                alt="Featured Movie Backdrop">
+            <div class="hero-overlay"></div>
+        </div>
+        <div class="container">
+            <div class="hero-content">
+                <div class="hero-badge">⚡ AI Recommended For You</div>
+                <h1 id="heroTitle">Inception</h1>
+                <p id="heroDesc">A thief who steals corporate secrets through dream-sharing technology is given the
+                    inverse task of planting an idea into the mind of a C.E.O.</p>
+                <div class="hero-actions">
+                    <button class="btn btn-primary btn-lg" onclick="watchMovie(1)">
+                        ▶ Watch Now
+                    </button>
+                    <button class="btn btn-secondary btn-lg" onclick="viewMovie(1)">
+                        ℹ️ More Info
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="container" id="mainContent">
+
+        <!-- Recommended For You -->
+        <section class="section animate-fadeIn stagger-1" id="recommendedSection">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">✨ Recommended For You</h2>
+                    <p class="section-subtitle">Based on your viewing history and taste profile</p>
+                </div>
+                <a href="#" class="section-link">See All →</a>
+            </div>
+            <div class="movie-carousel" id="recommendedCarousel">
+                <!-- Filled by JS -->
+            </div>
+        </section>
+
+        <!-- Cluster Sections (dynamically generated) -->
+        <div id="clusterSections">
+            <!-- Filled by JS -->
+        </div>
+
+        <!-- Trending Now -->
+        <section class="section animate-fadeIn stagger-3" id="trendingSection">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">🔥 Trending Now</h2>
+                    <p class="section-subtitle">Most popular movies this week</p>
+                </div>
+                <a href="#" class="section-link">See All →</a>
+            </div>
+            <div class="movie-carousel" id="trendingCarousel">
+                <!-- Filled by JS -->
+            </div>
+        </section>
+
+        <!-- Search Results (hidden by default) -->
+        <section class="section hidden" id="searchResults">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title" id="searchTitle">🔍 Search Results</h2>
+                    <p class="section-subtitle" id="searchSubtitle"></p>
+                </div>
+                <button class="btn btn-ghost btn-sm" onclick="clearSearch()">✕ Clear</button>
+            </div>
+            <div class="movie-grid" id="searchGrid">
+                <!-- Filled by JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer
+        style="text-align:center; padding: 3rem 1rem; color: var(--text-muted); font-size: 0.8rem; border-top: 1px solid var(--border-color); margin-top: 2rem;">
+        <p>🎬 CineAI — AI-Powered Movie Recommendations &nbsp;|&nbsp; S3 Bucket: nitish-ai-project-2026</p>
+        <p style="margin-top:0.5rem;">Built with ❤️ using HTML, CSS, JS &nbsp;|&nbsp; Powered by Spark + ALS + Gemini AI
+        </p>
+    </footer>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="js/config.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        // ---- Auth Guard ----
+        if (!Auth.requireAuth()) { /* redirects */ }
+
+        const user = Auth.getUser() || DEMO_USER;
+
+        // ---- Init Page ----
+        document.addEventListener('DOMContentLoaded', () => {
+            setUserAvatar();
+            loadRecommendations();
+            setupNavbarScroll();
+        });
+
+        function setUserAvatar() {
+            const avatar = document.getElementById('userAvatar');
+            const name = user.name || 'User';
+            avatar.textContent = name.charAt(0).toUpperCase();
+            avatar.title = name;
+        }
+
+        // ---- Load Recommendations ----
+        async function loadRecommendations() {
+            const data = await API.getRecommendations(user.id);
+            const movies = data.recommendations || DEMO_MOVIES;
+            const clusters = data.clusters || DEMO_CLUSTERS;
+
+            renderHero(movies[0]);
+            renderCarousel('recommendedCarousel', movies.slice(0, 8));
+            renderClusterSections(movies, clusters);
+            renderCarousel('trendingCarousel', shuffleArray([...movies]).slice(0, 8));
+        }
+
+        // ---- Render Hero ----
+        function renderHero(movie) {
+            if (!movie) return;
+            document.getElementById('heroBackdrop').src = movie.backdrop || movie.poster;
+            document.getElementById('heroTitle').textContent = movie.title;
+            document.getElementById('heroDesc').textContent = movie.description;
+
+            // Update hero buttons
+            const actions = document.querySelector('.hero-actions');
+            actions.innerHTML = `
+                <button class="btn btn-primary btn-lg" onclick="watchMovie(${movie.id})">▶ Watch Now</button>
+                <button class="btn btn-secondary btn-lg" onclick="viewMovie(${movie.id})">ℹ️ More Info</button>
+            `;
+        }
+
+        // ---- Render Movie Carousel ----
+        function renderCarousel(containerId, movies) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = movies.map(movie => createMovieCard(movie)).join('');
+        }
+
+        // ---- Create Movie Card HTML ----
+        function createMovieCard(movie) {
+            const posterUrl = movie.poster || CONFIG.FALLBACK_POSTER;
+            const year = movie.year || '';
+            const genre = movie.genre || (movie.genres ? movie.genres.split('|')[0] : '');
+            const rating = movie.rating || '';
+            return `
+                <div class="movie-card" onclick="viewMovie(${movie.id})" data-movie-id="${movie.id}">
+                    <div class="movie-card-poster">
+                        <img src="${posterUrl}" alt="${movie.title}" loading="lazy"
+                             onerror="this.src='${CONFIG.FALLBACK_POSTER}'">
+                        <div class="movie-card-overlay">
+                            <div class="movie-card-play">▶</div>
+                        </div>
+                    </div>
+                    <div class="movie-card-info">
+                        <div class="movie-card-title">${movie.title}</div>
+                        <div class="movie-card-meta">
+                            ${rating ? `<span class="movie-card-rating">⭐ ${rating}</span>` : ''}
+                            ${year ? `<span>${year}</span>` : ''}
+                            ${genre ? `<span class="movie-card-genre">${genre}</span>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ---- Render Cluster Sections ----
+        function renderClusterSections(movies, clusters) {
+            const container = document.getElementById('clusterSections');
+            container.innerHTML = clusters.map((cluster, index) => {
+                const clusterMovies = movies.filter(m => m.cluster === cluster.id);
+                if (clusterMovies.length === 0) return '';
+
+                return `
+                    <section class="section animate-fadeIn stagger-${index + 2}">
+                        <div class="section-header">
+                            <div>
+                                <h2 class="section-title">
+                                    <span class="cluster-color" style="background: ${cluster.color}"></span>
+                                    ${cluster.label}
+                                </h2>
+                                <p class="section-subtitle">${cluster.description}</p>
+                            </div>
+                            <a href="#" class="section-link">${clusterMovies.length} movies →</a>
+                        </div>
+                        <div class="movie-carousel">
+                            ${clusterMovies.map(m => createMovieCard(m)).join('')}
+                        </div>
+                    </section>
+                `;
+            }).join('');
+        }
+
+        // ---- Search ----
+        function handleSearch(e) {
+            const query = e.target.value.trim().toLowerCase();
+            if (query.length < 2) {
+                clearSearch();
+                return;
+            }
+
+            const allMovies = getMovies();
+            const results = allMovies.filter(m =>
+                (m.title && m.title.toLowerCase().includes(query)) ||
+                (m.genre && m.genre.toLowerCase().includes(query)) ||
+                (m.genres && m.genres.toLowerCase().includes(query))
+            );
+
+            document.getElementById('mainContent').querySelectorAll('.section').forEach(s => {
+                if (s.id !== 'searchResults') s.classList.add('hidden');
+            });
+            document.getElementById('clusterSections').classList.add('hidden');
+
+            const searchSection = document.getElementById('searchResults');
+            searchSection.classList.remove('hidden');
+            document.getElementById('searchTitle').textContent = `🔍 Search Results`;
+            document.getElementById('searchSubtitle').textContent = `${results.length} movies found for "${query}"`;
+            document.getElementById('searchGrid').innerHTML = results.map(m => createMovieCard(m)).join('');
+
+            API.sendInteraction(user.id, 0, CONFIG.EVENTS.SEARCH, 0);
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('searchResults').classList.add('hidden');
+            document.getElementById('mainContent').querySelectorAll('.section').forEach(s => s.classList.remove('hidden'));
+            document.getElementById('clusterSections').classList.remove('hidden');
+        }
+
+        // ---- Movie Actions ----
+        function viewMovie(movieId) {
+            API.sendInteraction(user.id, movieId, CONFIG.EVENTS.CLICK);
+            window.location.href = `movie.html?id=${movieId}`;
+        }
+
+        function watchMovie(movieId) {
+            API.sendInteraction(user.id, movieId, CONFIG.EVENTS.WATCH, 0);
+            window.location.href = `movie.html?id=${movieId}`;
+        }
+
+        // ---- Navbar scroll effect ----
+        function setupNavbarScroll() {
+            window.addEventListener('scroll', () => {
+                const navbar = document.getElementById('navbar');
+                if (window.scrollY > 50) {
+                    navbar.style.background = 'rgba(10, 10, 26, 0.95)';
+                } else {
+                    navbar.style.background = 'rgba(10, 10, 26, 0.85)';
+                }
+            });
+        }
+
+        // ---- User Menu ----
+        function toggleUserMenu() {
+            if (confirm('Logout from CineAI?')) {
+                Auth.logout();
+            }
+        }
+
+        // ---- Utility ----
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `${type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️'} ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+    </script>
+</body>
+
+</html>

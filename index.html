@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="AI-Powered Movie Recommendation System — Login to get personalized movie recommendations powered by machine learning and GenAI.">
+    <title>CineAI — Smart Movie Recommendations</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+</head>
+
+<body>
+    <div class="login-page">
+        <!-- Background Effects -->
+        <div class="login-bg">
+            <div class="login-orbs">
+                <div class="orb orb-1"></div>
+                <div class="orb orb-2"></div>
+                <div class="orb orb-3"></div>
+            </div>
+        </div>
+
+        <!-- Login Card -->
+        <div class="login-container">
+            <div class="login-card">
+                <div class="login-header">
+                    <div class="logo">🎬 <span>CineAI</span></div>
+                    <p>Your intelligent movie companion</p>
+                </div>
+
+                <!-- Tabs -->
+                <div class="login-tabs">
+                    <button class="login-tab active" id="loginTabBtn" onclick="switchTab('login')">Login</button>
+                    <button class="login-tab" id="signupTabBtn" onclick="switchTab('signup')">Sign Up</button>
+                </div>
+
+                <!-- Login Form -->
+                <form class="login-form" id="loginForm" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label class="form-label" for="loginEmail">Email Address</label>
+                        <input class="form-input" type="email" id="loginEmail" placeholder="you@example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="loginPassword">Password</label>
+                        <input class="form-input" type="password" id="loginPassword" placeholder="Enter your password"
+                            required>
+                    </div>
+                    <div id="loginError" class="form-error hidden"></div>
+                    <button type="submit" class="btn btn-primary btn-lg" id="loginBtn">
+                        Sign In
+                    </button>
+                </form>
+
+                <!-- Signup Form -->
+                <form class="login-form hidden" id="signupForm" onsubmit="handleSignup(event)">
+                    <div class="form-group">
+                        <label class="form-label" for="signupName">Full Name</label>
+                        <input class="form-input" type="text" id="signupName" placeholder="John Doe" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="signupEmail">Email Address</label>
+                        <input class="form-input" type="email" id="signupEmail" placeholder="you@example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="signupPassword">Password</label>
+                        <input class="form-input" type="password" id="signupPassword" placeholder="Create a password"
+                            required minlength="6">
+                    </div>
+                    <div id="signupError" class="form-error hidden"></div>
+                    <button type="submit" class="btn btn-primary btn-lg" id="signupBtn">
+                        Create Account
+                    </button>
+                </form>
+
+                <div class="login-divider">or</div>
+
+                <button class="btn btn-secondary" style="width:100%" onclick="handleDemoLogin()">
+                    🚀 Try Demo Mode
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="js/config.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        // Redirect if already logged in
+        if (Auth.isLoggedIn()) {
+            window.location.href = 'home.html';
+        }
+
+        // Tab switching
+        function switchTab(tab) {
+            const loginForm = document.getElementById('loginForm');
+            const signupForm = document.getElementById('signupForm');
+            const loginTabBtn = document.getElementById('loginTabBtn');
+            const signupTabBtn = document.getElementById('signupTabBtn');
+
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden');
+                signupForm.classList.add('hidden');
+                loginTabBtn.classList.add('active');
+                signupTabBtn.classList.remove('active');
+            } else {
+                loginForm.classList.add('hidden');
+                signupForm.classList.remove('hidden');
+                loginTabBtn.classList.remove('active');
+                signupTabBtn.classList.add('active');
+            }
+        }
+
+        // Handle login
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const btn = document.getElementById('loginBtn');
+            const errorEl = document.getElementById('loginError');
+
+            btn.textContent = 'Signing in...';
+            btn.disabled = true;
+            errorEl.classList.add('hidden');
+
+            try {
+                const result = await API.login(email, password);
+                if (result && result.success) {
+                    Auth.saveToken(result.token);
+                    Auth.saveUser(result.user);
+                    showToast('Welcome back! 🎬', 'success');
+                    setTimeout(() => window.location.href = 'home.html', 800);
+                } else {
+                    errorEl.textContent = result?.error || 'Invalid credentials';
+                    errorEl.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorEl.textContent = 'Connection error. Please try again.';
+                errorEl.classList.remove('hidden');
+            }
+
+            btn.textContent = 'Sign In';
+            btn.disabled = false;
+        }
+
+        // Handle signup
+        async function handleSignup(e) {
+            e.preventDefault();
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+            const btn = document.getElementById('signupBtn');
+            const errorEl = document.getElementById('signupError');
+
+            btn.textContent = 'Creating account...';
+            btn.disabled = true;
+            errorEl.classList.add('hidden');
+
+            try {
+                const result = await API.signup(name, email, password);
+                if (result && result.success) {
+                    Auth.saveToken(result.token);
+                    Auth.saveUser(result.user);
+                    showToast('Account created! Welcome! 🎉', 'success');
+                    setTimeout(() => window.location.href = 'home.html', 800);
+                } else {
+                    errorEl.textContent = result?.error || 'Signup failed';
+                    errorEl.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorEl.textContent = 'Connection error. Please try again.';
+                errorEl.classList.remove('hidden');
+            }
+
+            btn.textContent = 'Create Account';
+            btn.disabled = false;
+        }
+
+        // Demo login
+        function handleDemoLogin() {
+            const result = Auth.demoLogin();
+            showToast('Demo mode activated! 🚀', 'success');
+            setTimeout(() => window.location.href = 'home.html', 600);
+        }
+
+        // Toast notification
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `${type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️'} ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+    </script>
+</body>
+
+</html>

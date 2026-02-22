@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Admin Dashboard — Monitor users, interactions, clusters, and system health.">
+    <title>Admin Dashboard — CineAI</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+</head>
+
+<body>
+    <div class="admin-page">
+        <!-- Sidebar -->
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar-logo">🎬 <span>CineAI</span> <span
+                    style="font-size:0.6rem; color:var(--text-muted); display:block; font-weight:400;">Admin
+                    Panel</span></div>
+            <ul class="admin-nav">
+                <li class="admin-nav-item active" onclick="showSection('overview')">📊 Overview</li>
+                <li class="admin-nav-item" onclick="showSection('interactions')">📡 Interactions</li>
+                <li class="admin-nav-item" onclick="showSection('clusters')">🧩 Clusters</li>
+                <li class="admin-nav-item" onclick="showSection('system')">⚙️ System Status</li>
+                <li class="admin-nav-item"
+                    style="margin-top:auto; border-top:1px solid var(--border-color); padding-top:1rem;"
+                    onclick="window.location.href='home.html'">🏠 Back to App</li>
+                <li class="admin-nav-item" onclick="Auth.logout()">🚪 Logout</li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+            <div class="admin-header">
+                <div>
+                    <h1>Dashboard</h1>
+                    <p class="text-muted text-sm">AI Movie Recommendation System — S3: nitish-ai-project-2026</p>
+                </div>
+                <div style="display:flex; gap:0.75rem; align-items:center;">
+                    <span class="text-sm text-muted" id="lastUpdated">Last updated: just now</span>
+                    <button class="btn btn-secondary btn-sm" onclick="refreshData()">🔄 Refresh</button>
+                </div>
+            </div>
+
+            <!-- Overview Section -->
+            <div id="section-overview">
+                <!-- Stat Cards -->
+                <div class="stat-grid">
+                    <div class="glass-card stat-card animate-fadeIn stagger-1">
+                        <div class="stat-card-icon"
+                            style="background:rgba(233,69,96,0.15); color:var(--accent-primary);">👥</div>
+                        <div class="stat-card-value">1,247</div>
+                        <div class="stat-card-label">Total Users</div>
+                        <div class="stat-card-change positive">+12%</div>
+                    </div>
+                    <div class="glass-card stat-card animate-fadeIn stagger-2">
+                        <div class="stat-card-icon"
+                            style="background:rgba(108,92,231,0.15); color:var(--accent-secondary);">🎬</div>
+                        <div class="stat-card-value">9,742</div>
+                        <div class="stat-card-label">Movies in DB</div>
+                        <div class="stat-card-change positive">+3%</div>
+                    </div>
+                    <div class="glass-card stat-card animate-fadeIn stagger-3">
+                        <div class="stat-card-icon"
+                            style="background:rgba(0,184,148,0.15); color:var(--accent-tertiary);">📡</div>
+                        <div class="stat-card-value">48,391</div>
+                        <div class="stat-card-label">Total Interactions</div>
+                        <div class="stat-card-change positive">+24%</div>
+                    </div>
+                    <div class="glass-card stat-card animate-fadeIn stagger-4">
+                        <div class="stat-card-icon"
+                            style="background:rgba(253,203,110,0.15); color:var(--accent-warning);">🧩</div>
+                        <div class="stat-card-value">5</div>
+                        <div class="stat-card-label">Active Clusters</div>
+                        <div class="stat-card-change positive">Stable</div>
+                    </div>
+                </div>
+
+                <!-- Recent Interactions Table -->
+                <div class="glass-card admin-table-container animate-fadeInUp" style="padding:1.5rem;">
+                    <h3>📡 Recent Interactions</h3>
+                    <table class="admin-table" id="interactionsTable">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Movie</th>
+                                <th>Event</th>
+                                <th>Watch Time</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="interactionsBody">
+                            <!-- Filled by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Interactions Section -->
+            <div id="section-interactions" class="hidden">
+                <div class="glass-card" style="padding:1.5rem; margin-bottom:1.5rem;">
+                    <h3 style="margin-bottom:1rem;">📊 Interaction Breakdown</h3>
+                    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:1rem;">
+                        <div style="text-align:center; padding:1.5rem; background:var(--bg-input); border-radius:12px;">
+                            <div style="font-size:2rem; font-weight:800; color:var(--accent-secondary);">18,240</div>
+                            <div class="text-muted text-sm" style="margin-top:0.5rem;">👁️ Views</div>
+                        </div>
+                        <div style="text-align:center; padding:1.5rem; background:var(--bg-input); border-radius:12px;">
+                            <div style="font-size:2rem; font-weight:800; color:var(--accent-primary);">12,847</div>
+                            <div class="text-muted text-sm" style="margin-top:0.5rem;">▶️ Watches</div>
+                        </div>
+                        <div style="text-align:center; padding:1.5rem; background:var(--bg-input); border-radius:12px;">
+                            <div style="font-size:2rem; font-weight:800; color:var(--accent-warning);">9,128</div>
+                            <div class="text-muted text-sm" style="margin-top:0.5rem;">⭐ Ratings</div>
+                        </div>
+                        <div style="text-align:center; padding:1.5rem; background:var(--bg-input); border-radius:12px;">
+                            <div style="font-size:2rem; font-weight:800; color:var(--accent-tertiary);">8,176</div>
+                            <div class="text-muted text-sm" style="margin-top:0.5rem;">🔍 Searches</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="padding:1.5rem;">
+                    <h3 style="margin-bottom:1rem;">📡 Interaction Event Log</h3>
+                    <p class="text-muted text-sm" style="margin-bottom:1rem">Events are captured from the frontend and
+                        stored in <code>s3://nitish-ai-project-2026/raw/interactions/</code></p>
+                    <div style="background:var(--bg-primary); border-radius:8px; padding:1rem; font-family:monospace; font-size:0.8rem; color:var(--accent-tertiary); max-height:300px; overflow-y:auto;"
+                        id="eventLog">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Clusters Section -->
+            <div id="section-clusters" class="hidden">
+                <div class="glass-card admin-table-container" style="padding:1.5rem;">
+                    <h3>🧩 Cluster Overview</h3>
+                    <p class="text-muted text-sm" style="margin-bottom:1rem;">Clusters generated by KMeans on movie
+                        embeddings from ALS model</p>
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Cluster ID</th>
+                                <th>Label</th>
+                                <th>Description</th>
+                                <th>Movies</th>
+                                <th>Top Movies</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clustersBody">
+                            <!-- Filled by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="glass-card" style="padding:1.5rem; margin-top:1.5rem;">
+                    <h3 style="margin-bottom:1rem;">🤖 GenAI Cluster Labeling</h3>
+                    <p class="text-muted text-sm">Labels and descriptions are generated by Gemini AI by analyzing sample
+                        movies from each cluster. Metadata stored in:</p>
+                    <code
+                        style="display:block; background:var(--bg-primary); padding:0.75rem; border-radius:8px; margin-top:0.75rem; font-size:0.85rem; color:var(--accent-info);">s3://nitish-ai-project-2026/features/cluster_metadata.json</code>
+                </div>
+            </div>
+
+            <!-- System Status Section -->
+            <div id="section-system" class="hidden">
+                <div class="status-grid" style="margin-bottom:1.5rem;">
+                    <div class="glass-card status-card">
+                        <div class="status-dot online"></div>
+                        <div class="status-info">
+                            <h4>Amazon S3</h4>
+                            <p>nitish-ai-project-2026 — Connected</p>
+                        </div>
+                    </div>
+                    <div class="glass-card status-card">
+                        <div class="status-dot online"></div>
+                        <div class="status-info">
+                            <h4>AWS Lambda</h4>
+                            <p>4 functions — All healthy</p>
+                        </div>
+                    </div>
+                    <div class="glass-card status-card">
+                        <div class="status-dot online"></div>
+                        <div class="status-info">
+                            <h4>API Gateway</h4>
+                            <p>5 routes — Active</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="padding:1.5rem; margin-bottom:1.5rem;">
+                    <h3 style="margin-bottom:1rem;">🗂️ S3 Data Lake Structure</h3>
+                    <div
+                        style="background:var(--bg-primary); border-radius:8px; padding:1.5rem; font-family:monospace; font-size:0.85rem; line-height:1.8;">
+                        <span style="color:var(--accent-info);">s3://nitish-ai-project-2026/</span><br>
+                        &nbsp;&nbsp;├── <span style="color:var(--accent-warning);">raw/</span><br>
+                        &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── movies/ &nbsp;<span style="color:var(--text-muted);">#
+                            MovieLens movies.csv</span><br>
+                        &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── ratings/ &nbsp;<span style="color:var(--text-muted);">#
+                            MovieLens ratings.csv</span><br>
+                        &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── interactions/ &nbsp;<span style="color:var(--text-muted);">#
+                            User interaction logs</span><br>
+                        &nbsp;&nbsp;├── <span style="color:var(--accent-tertiary);">processed/</span> &nbsp;<span
+                            style="color:var(--text-muted);"># Cleaned data</span><br>
+                        &nbsp;&nbsp;├── <span style="color:var(--accent-secondary);">features/</span><br>
+                        &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── user_embeddings.parquet<br>
+                        &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── movie_embeddings.parquet<br>
+                        &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── cluster_metadata.json<br>
+                        &nbsp;&nbsp;├── <span style="color:var(--accent-primary);">models/</span> &nbsp;<span
+                            style="color:var(--text-muted);"># Trained ALS model</span><br>
+                        &nbsp;&nbsp;└── <span style="color:var(--accent-warning);">recommendations/</span><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── user_id=101/recs.json
+                    </div>
+                </div>
+
+                <div class="glass-card" style="padding:1.5rem;">
+                    <h3 style="margin-bottom:1rem;">🔧 Lambda Functions</h3>
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Function</th>
+                                <th>Route</th>
+                                <th>Runtime</th>
+                                <th>Status</th>
+                                <th>Last Invoked</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>LoginFunction</td>
+                                <td><code>POST /login</code></td>
+                                <td>Python 3.12</td>
+                                <td><span class="event-badge watch">Active</span></td>
+                                <td>2 min ago</td>
+                            </tr>
+                            <tr>
+                                <td>RecommendationFunction</td>
+                                <td><code>GET /recommendations</code></td>
+                                <td>Python 3.12</td>
+                                <td><span class="event-badge watch">Active</span></td>
+                                <td>5 min ago</td>
+                            </tr>
+                            <tr>
+                                <td>InteractionFunction</td>
+                                <td><code>POST /interact</code></td>
+                                <td>Python 3.12</td>
+                                <td><span class="event-badge watch">Active</span></td>
+                                <td>1 min ago</td>
+                            </tr>
+                            <tr>
+                                <td>GenAIExplainerFunction</td>
+                                <td><code>GET /explain</code></td>
+                                <td>Python 3.12</td>
+                                <td><span class="event-badge watch">Active</span></td>
+                                <td>8 min ago</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        if (!Auth.requireAuth()) { /* redirects */ }
+
+        // Demo interactions data
+        const DEMO_INTERACTIONS = [
+            { user: 'Nitish', movie: 'Inception', event: 'watch', watchTime: '2h 28m', timestamp: '2 min ago' },
+            { user: 'Alice', movie: 'The Dark Knight', event: 'rate', watchTime: '—', timestamp: '5 min ago' },
+            { user: 'Bob', movie: 'Parasite', event: 'click', watchTime: '—', timestamp: '8 min ago' },
+            { user: 'Nitish', movie: 'Interstellar', event: 'watchlist', watchTime: '—', timestamp: '12 min ago' },
+            { user: 'Carol', movie: 'Spirited Away', event: 'watch', watchTime: '2h 5m', timestamp: '15 min ago' },
+            { user: 'Dave', movie: 'Mad Max: Fury Road', event: 'watch', watchTime: '1h 48m', timestamp: '22 min ago' },
+            { user: 'Alice', movie: 'Gone Girl', event: 'click', watchTime: '—', timestamp: '30 min ago' },
+            { user: 'Eve', movie: 'WALL·E', event: 'rate', watchTime: '—', timestamp: '35 min ago' },
+            { user: 'Nitish', movie: 'The Matrix', event: 'watch', watchTime: '2h 16m', timestamp: '1 hr ago' },
+            { user: 'Bob', movie: 'Coco', event: 'watchlist', watchTime: '—', timestamp: '1 hr ago' },
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderInteractions();
+            renderClusters();
+            renderEventLog();
+        });
+
+        // ---- Section Switching ----
+        function showSection(section) {
+            document.querySelectorAll('[id^="section-"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById('section-' + section).classList.remove('hidden');
+
+            document.querySelectorAll('.admin-nav-item').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        // ---- Render Interactions Table ----
+        function renderInteractions() {
+            const body = document.getElementById('interactionsBody');
+            body.innerHTML = DEMO_INTERACTIONS.map(i => `
+                <tr>
+                    <td>${i.user}</td>
+                    <td>${i.movie}</td>
+                    <td><span class="event-badge ${i.event}">${i.event}</span></td>
+                    <td>${i.watchTime}</td>
+                    <td class="text-muted">${i.timestamp}</td>
+                </tr>
+            `).join('');
+        }
+
+        // ---- Render Clusters Table ----
+        function renderClusters() {
+            const body = document.getElementById('clustersBody');
+            body.innerHTML = DEMO_CLUSTERS.map(cluster => {
+                const movies = DEMO_MOVIES.filter(m => m.cluster === cluster.id);
+                return `
+                    <tr>
+                        <td><span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:${cluster.color}; margin-right:8px;"></span>${cluster.id}</td>
+                        <td style="font-weight:600;">${cluster.label}</td>
+                        <td class="text-muted">${cluster.description}</td>
+                        <td>${movies.length}</td>
+                        <td>${movies.slice(0, 3).map(m => m.title).join(', ')}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ---- Render Event Log ----
+        function renderEventLog() {
+            const log = document.getElementById('eventLog');
+            const events = [
+                { time: '06:35:21', msg: 'POST /interact {"user_id":101,"movie_id":1,"event_type":"watch","watch_time":5400}' },
+                { time: '06:34:12', msg: 'POST /interact {"user_id":204,"movie_id":11,"event_type":"click"}' },
+                { time: '06:33:45', msg: 'GET  /recommendations?user_id=101 → 200 OK (8 movies)' },
+                { time: '06:32:58', msg: 'POST /interact {"user_id":101,"movie_id":2,"event_type":"watchlist"}' },
+                { time: '06:31:22', msg: 'POST /login {"email":"nitish@example.com"} → 200 OK (JWT issued)' },
+                { time: '06:30:10', msg: 'GET  /explain?user_id=101&movie_id=1 → 200 OK (Gemini response)' },
+                { time: '06:28:43', msg: 'POST /interact {"user_id":312,"movie_id":17,"event_type":"rate","watch_time":4}' },
+                { time: '06:27:11', msg: 'GET  /taste-profile?user_id=101 → 200 OK' },
+                { time: '06:25:39', msg: 'POST /interact {"user_id":150,"movie_id":9,"event_type":"watch","watch_time":7200}' },
+                { time: '06:24:55', msg: 'GET  /recommendations?user_id=204 → 200 OK (8 movies)' },
+            ];
+
+            log.innerHTML = events.map(e =>
+                `<div style="margin-bottom:4px;"><span style="color:var(--text-muted);">[${e.time}]</span> ${e.msg}</div>`
+            ).join('');
+        }
+
+        // ---- Refresh ----
+        function refreshData() {
+            document.getElementById('lastUpdated').textContent = 'Last updated: just now';
+            showToast('🔄 Dashboard refreshed', 'success');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `${type === 'success' ? '✅' : 'ℹ️'} ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+    </script>
+</body>
+
+</html>
